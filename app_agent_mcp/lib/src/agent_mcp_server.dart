@@ -39,6 +39,9 @@ CallToolResult _text(String text, {bool error = false}) => CallToolResult(
 
 CallToolResult _json(Object? value) => _text(jsonEncode(value));
 
+/// The annotations of a tool that changes nothing.
+final _readOnly = ToolAnnotations(readOnlyHint: true);
+
 CallToolResult _commandResult(AgentCommandResult result) => result.ok
     ? _json(result.result)
     : _text(result.error ?? 'failed', error: true);
@@ -85,7 +88,7 @@ base class AgentMcpServer extends MCPServer with ToolsSupport {
   }) : super.fromStreamChannel(
          implementation:
              implementation ??
-             Implementation(name: 'tekartik_app_agent_mcp', version: '0.2.0'),
+             Implementation(name: 'tekartik_app_agent_mcp', version: '0.3.0'),
          instructions: instructions ?? _instructions,
        ) {
     if (connectTools) {
@@ -149,6 +152,7 @@ base class AgentMcpServer extends MCPServer with ToolsSupport {
             'The app connected and its commands now (name, description, '
             'inputSchema), the tools updated.',
         inputSchema: Schema.object(),
+        annotations: _readOnly,
       ),
       (_) async {
         var connection = _connected();
@@ -188,6 +192,7 @@ base class AgentMcpServer extends MCPServer with ToolsSupport {
             'Web page: the semantics ids on screen (flt-semantics-identifier, '
             'with ?agent or ?semantics), in document order.',
         inputSchema: Schema.object(),
+        annotations: _readOnly,
       ),
       (_) async => _json(await _chrome().page.ids()),
     );
@@ -218,6 +223,7 @@ base class AgentMcpServer extends MCPServer with ToolsSupport {
         name: 'app_screenshot',
         description: 'Web page: a png screenshot of the page.',
         inputSchema: Schema.object(),
+        annotations: _readOnly,
       ),
       (_) async => CallToolResult(
         content: [
@@ -379,6 +385,7 @@ base class AgentMcpServer extends MCPServer with ToolsSupport {
             ((command['inputSchema'] as Map?) ?? {'type': 'object'})
                 .cast<String, Object?>(),
           ),
+          annotations: command['readOnly'] == true ? _readOnly : null,
         ),
         (request) => _guard(() => _run(name, request.arguments)),
         // The app checks its arguments.

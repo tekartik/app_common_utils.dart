@@ -48,7 +48,9 @@ are in `tekartik_app_agent_flutter` (`AgentId`, `agentInit`).
 * `location()` is `location.pathname + location.hash` (hash url apps put
   their route in the hash).
 * Commands: `AgentCommand(name:, description:, inputSchema:
-  AgentSchema.object({...}, required: [...]), run: (args) => json)`. Names
+  AgentSchema.object({...}, required: [...]), readOnly: true, run: (args)
+  => json)`; `readOnly` when it changes nothing (no write, no screen
+  opened, no process started): the MCP tool gets `readOnlyHint`. Names
   are snake case verbs or nouns (`events`, `set_favorite`, `put_record`);
   the description says what it returns, for an LLM. Throw
   `AgentCommandException(message)` for an error the agent should read (a

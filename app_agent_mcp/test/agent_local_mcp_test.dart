@@ -1,3 +1,4 @@
+import 'package:dart_mcp/client.dart';
 import 'package:tekartik_app_agent/app_agent.dart';
 import 'package:tekartik_app_agent_mcp/app_agent_mcp.dart';
 import 'package:test/test.dart';
@@ -17,6 +18,7 @@ void main() {
             AgentCommand(
               name: 'read',
               description: 'Reads.',
+              readOnly: true,
               run: (_) => {'value': 1},
             ),
           ]);
@@ -48,6 +50,16 @@ void main() {
       expect(tools, containsAll(['app_commands', 'app_run', 'open', 'close']));
       expect(await client.callJson('open'), isTrue);
       expect(await client.tools(), contains('read'));
+      var annotations = {
+        for (var tool in (await client.connection.listTools(
+          ListToolsRequest(),
+        )).tools)
+          tool.name: tool.toolAnnotations?.readOnlyHint,
+      };
+      expect(annotations['read'], isTrue);
+      expect(annotations['app_commands'], isTrue);
+      expect(annotations['open'], isNull);
+      expect(annotations['app_run'], isNull);
       expect(await client.callJson('read'), {'value': 1});
       await client.callJson('close');
       expect(await client.tools(), isNot(contains('read')));

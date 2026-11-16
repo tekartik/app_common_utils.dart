@@ -1,3 +1,8 @@
+## 0.5.0
+
+- `AgentCommand.readOnly`: a command that changes nothing (`readOnly: true`
+  in its json), the `readOnlyHint` of its MCP tool.
+
 ## 0.4.1
 
 - `agentVmRegister` returns a `bool`: false, instead of throwing an

@@ -1,3 +1,9 @@
+## 0.3.0
+
+- A command with `readOnly` (tekartik_app_agent 0.5.0) becomes a tool with
+  `readOnlyHint: true`, as do `app_commands`, `app_ids` and
+  `app_screenshot`.
+
 ## 0.2.0
 
 - `AgentLocalConnection`: the commands of the program itself; `AgentMcpServer`

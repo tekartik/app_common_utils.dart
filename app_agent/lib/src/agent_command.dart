@@ -7,7 +7,7 @@ typedef AgentCommandRun = FutureOr<Object?> Function(Map<String, Object?> args);
 
 /// A command of an app an agent can call: its [name], what it does
 /// ([description]), its arguments ([inputSchema], a json schema object, the
-/// MCP tool shape) and how it runs.
+/// MCP tool shape), whether it changes nothing ([readOnly]) and how it runs.
 class AgentCommand {
   /// The name (`events`, `set_favorite`): letters, digits and `_`.
   final String name;
@@ -18,6 +18,11 @@ class AgentCommand {
   /// The json schema of its arguments, an object (see [AgentSchema]).
   final Map<String, Object?> inputSchema;
 
+  /// True when it only reads: it changes nothing (no write, no screen
+  /// opened, no process started), so a client may run it without asking (the
+  /// `readOnlyHint` of an MCP tool).
+  final bool readOnly;
+
   /// Runs it.
   final AgentCommandRun run;
 
@@ -26,14 +31,17 @@ class AgentCommand {
     required this.name,
     required this.description,
     Map<String, Object?>? inputSchema,
+    this.readOnly = false,
     required this.run,
   }) : inputSchema = inputSchema ?? AgentSchema.object({});
 
-  /// Its description as json: `name`, `description`, `inputSchema`.
+  /// Its description as json: `name`, `description`, `inputSchema`, and
+  /// `readOnly: true` when [readOnly].
   Map<String, Object?> toJson() => {
     'name': name,
     'description': description,
     'inputSchema': inputSchema,
+    if (readOnly) 'readOnly': true,
   };
 
   @override

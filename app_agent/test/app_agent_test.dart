@@ -99,6 +99,7 @@ void main() {
             {'text': AgentSchema.string('The text')},
             required: ['text'],
           ),
+          readOnly: true,
           run: (args) => {'text': args['text']},
         ),
         AgentCommand(
@@ -124,6 +125,8 @@ void main() {
         },
         'required': ['text'],
       });
+      expect(commands.describe().first['readOnly'], isTrue);
+      expect(commands.describe()[1].containsKey('readOnly'), isFalse);
       expect((await commands.run('echo', {'text': 'hi'})).toJson(), {
         'ok': true,
         'result': {'text': 'hi'},

@@ -37,7 +37,8 @@ description: >-
   read again after each command (a fresh read, not one already running) and
   every `syncInterval` (2 s), the client notified (`tools/list_changed`): a
   project opened brings its commands a moment after the command that opened
-  it; wait for the tool (`app_commands` lists them now).
+  it; wait for the tool (`app_commands` lists them now). A `readOnly`
+  command is a tool with `readOnlyHint: true`.
 * Errors come back as tool errors with the message only: the
   `AgentCommandException` message of the app, `not connected to an app:
   app_connect first`, `a web page only (...)`, a timeout saying what to
