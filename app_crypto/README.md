@@ -63,6 +63,7 @@ dart2wasm); node needs a working `Random.secure` (crypto). See
 | `encrypt.dart` | `salsa20EncrypterFromPassword` | any password length (MD5 key), random 8 byte IV prepended |
 | `encrypt.dart` | `encryptTextPassword16FromText` | a 16 characters AES password from any text |
 | `encrypt_codec.dart` | `EncryptCodec(encrypter: ...)`, `defaultEncryptCodec`, `salsa20EncryptCodec` | a `Codec<String, String>` |
+| `enc_map.dart` | `encMapEncode` / `encMapDecode`, `encMapToJson` | the obfuscated map of a secret to paste in the code (`type`, clear hints, random password, aes text): hides it from a grep, nothing more |
 | `password_generator.dart` | `generatePassword({length = 32})` | a random key or code (`Random.secure`), no `0 1 i l o L O` |
 | `hash.dart` | `md5Hash` | a stable hex id of a text (not for passwords) |
 
@@ -78,5 +79,5 @@ dart2wasm); node needs a working `Random.secure` (crypto). See
 
 ## Agent skills
 
-[skills/](skills/): `tekartik-app-crypto-encrypt` (AES, Salsa20, codecs),
+[skills/](skills/): `tekartik-app-crypto-encrypt` (AES, Salsa20, codecs, obfuscated maps),
 `tekartik-app-crypto-hash-password` (md5Hash, generatePassword).

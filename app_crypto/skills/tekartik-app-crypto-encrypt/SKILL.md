@@ -6,7 +6,9 @@ description: >-
   defaultEncryptedFromRawPassword, aesEncrypterFromPassword, aesEncrypt,
   aesDecrypt, salsa20EncrypterFromPassword, encryptTextPassword16FromText,
   EncryptCodec, defaultEncryptCodec, salsa20EncryptCodec and the
-  encrypt.dart / encrypt_codec.dart imports.
+  encrypt.dart / encrypt_codec.dart imports; or when obfuscating a secret
+  map pasted in the code (a key pair, credentials, a service account) with
+  enc_map.dart: encMapEncode, encMapDecode, encMapIsEnc, encMapToJson.
 ---
 
 # String encryption (tekartik_app_crypto)
@@ -35,8 +37,9 @@ value), which rejects a modified value.
         path: app_crypto
   ```
 * Imports: `package:tekartik_app_crypto/encrypt.dart` (functions and
-  encrypters) and `package:tekartik_app_crypto/encrypt_codec.dart` (the
-  `dart:convert` `Codec` wrappers). Nothing else is public.
+  encrypters), `package:tekartik_app_crypto/encrypt_codec.dart` (the
+  `dart:convert` `Codec` wrappers) and `package:tekartik_app_crypto/enc_map.dart`
+  (the obfuscated map of a secret, below).
 * Password rule for every AES entry point: the password must be **16, 24 or
   32 UTF-8 bytes** (128/192/256-bit key) - it is used raw as the key
   (`Key.fromUtf8`), never stretched. Non-ASCII characters count for more than
@@ -82,6 +85,49 @@ value), which rejects a modified value.
   helpers; expecting `aesEncrypt` output to be stable; storing the zero-IV
   output of `encrypt()` for large sets of similar values; re-deriving the
   encrypter on every read in a hot loop.
+
+## Obfuscated maps (enc_map.dart)
+
+A secret kept in a private repository (a key pair, api credentials, a
+service account) is pasted in the code as an obfuscated map rather than in
+clear: the type, a few clear hints, a random password and the aes text of
+the secret.
+
+```json
+{
+  "type": "my_api_key_enc",
+  "keyId": "key-1234",
+  "password": "<16, 24 or 32 characters, random>",
+  "enc": "<aes of the sha256 and json of the secret, base 64>"
+}
+```
+
+* **Nothing more than obfuscation**: the password is next to the text, so
+  this hides the secret from a glance, a grep or a secret scanner, not from
+  anyone who reads the map. Keep the map where the clear secret could be
+  kept (a private repository), never in a public one.
+* `encMapEncode(secret, type: ..., clear: {...}, password: ...)`: the map,
+  keys in that order (`type`, the clear entries, `password`, `enc`). The
+  password is random by default (`generatePassword()`, 32 characters), so
+  the same secret never gives the same map; a given one must be 16, 24 or
+  32 ascii characters (`encMapPasswordLengths`), else an `ArgumentError`. A
+  clear entry named `type`, `password` or `enc` is an `ArgumentError` too.
+* `encMapDecode(map, what: 'API key')`: the secret map back. A
+  `FormatException` when the map is not obfuscated or does not decrypt (a
+  wrong password, a damaged text: the encrypted text starts with the sha256
+  of the json, checked, so a paste slip is refused instead of decoding to
+  another secret; a checksum, not a MAC), naming `what`, never quoting a
+  value.
+  The `type` and the clear entries are not checked: compare them with the
+  secret in your own `fromMapEnc`.
+* `encMapIsEnc(map)`: a `password` and an `enc` text (nothing decrypted).
+* `encMapToJson(map)`: the json indented with 2 spaces, a dart map literal
+  too: print it, paste it in a `const` map or a `fromMapEnc({...})` call of
+  a library of `lib/src` (not exported).
+* The usual class shape: `toMapEnc({String? password})` /
+  `toJsonEnc({String? password})` / `factory fromMapEnc(Map map)` around
+  these functions, `fromMapEnc` checking the clear hints against the
+  decrypted secret.
 
 ## Examples
 
