@@ -29,6 +29,7 @@ Two channels, the same commands behind each:
 | `app_run` | Runs a command: `name`, `args` |
 | `<command>` | Each command of the app, a tool of its name, kept in sync with the app (after each command and every 2 s, the client notified of the tool list change) |
 | `app_ids`, `app_tap`, `app_screenshot` | Web page: the semantics ids on screen, tap one, a png screenshot |
+| `app_type` | Web page: types `text` in a text field, as typed (input events): the field of the semantics `id` (tapped first), else the focused one; `clear` replaces its text, `submit` presses Enter after; returns the field (`value`, `length`, no value for a password field) and the ids |
 
 ## Setup
 

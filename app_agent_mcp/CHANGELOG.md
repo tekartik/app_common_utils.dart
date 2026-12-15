@@ -1,3 +1,12 @@
+## 0.4.0
+
+- `app_type`: types in a text field of a web page, as typed (Chrome
+  `Input.insertText`): the field of a semantics id (tapped, the focus moved
+  into it), else the focused one; `clear` (its text replaced), `submit`
+  (Enter after); answers the field (no value for a password field).
+  `AgentChromeConnection.type`, `focusedField`, `pressKey` and
+  `agentChromeKeys`.
+
 ## 0.3.0
 
 - A command with `readOnly` (tekartik_app_agent 0.5.0) becomes a tool with

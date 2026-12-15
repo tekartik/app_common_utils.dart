@@ -371,6 +371,93 @@ class AgentChromeConnection implements AgentAppConnection {
     );
   }
 
+  /// The focused text field of the page (an `input` or a `textarea`, in a
+  /// shadow root too), null when none: `password` (true for a password
+  /// field), `length` and `value` (null for a password field).
+  Future<Map<String, Object?>?> focusedField() async {
+    var value = await evaluate(_focusedFieldScript('field'));
+    return (value as Map?)?.cast<String, Object?>();
+  }
+
+  /// Types [text] in the focused field of the page, as typed (input events,
+  /// Chrome `Input.insertText`): the field of the semantics [id] when given
+  /// (tapped, then a focused field awaited [timeout] at most), its text
+  /// replaced when [clear] (selected first; an empty [text] clears it),
+  /// then the Enter key when [submit]. Returns the field after
+  /// ([focusedField]), the one focused before Enter.
+  ///
+  /// Throws when no text field is focused.
+  Future<Map<String, Object?>> type(
+    String text, {
+    String? id,
+    bool clear = false,
+    bool submit = false,
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    if (id != null) {
+      await page.tap(id, timeout: timeout);
+      var stopwatch = Stopwatch()..start();
+      // The focused field must be the one of the element (Flutter focuses
+      // the input of its semantics node after the tap, a previous field
+      // may still be focused meanwhile): its input focused if not, any
+      // focused field for an element without one.
+      while (true) {
+        var state = await evaluate(_focusInputScript(id));
+        if ((state == 'in' || state == 'no-input') &&
+            await focusedField() != null) {
+          break;
+        }
+        if (stopwatch.elapsed > timeout) {
+          throw StateError('no text field focused after tapping $id');
+        }
+        await Future<void>.delayed(page.pollInterval);
+      }
+    } else if (await focusedField() == null) {
+      throw StateError('no text field focused: give the id of the field');
+    }
+    if (clear) {
+      await evaluate(_focusedFieldScript('field.select()'));
+      if (text.isEmpty) {
+        await pressKey('Backspace');
+      }
+    }
+    if (text.isNotEmpty) {
+      await _session.send('Input.insertText', {'text': text});
+    }
+    // The app reads the input events.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    var field = await focusedField() ?? const <String, Object?>{};
+    if (submit) {
+      await pressKey('Enter');
+    }
+    return field;
+  }
+
+  /// Presses and releases [key], one of [agentChromeKeys] (`Enter`, `Tab`,
+  /// `Escape`, `Backspace`, `Delete`).
+  Future<void> pressKey(String key) async {
+    var info =
+        agentChromeKeys[key] ??
+        (throw ArgumentError.value(
+          key,
+          'key',
+          'one of ${agentChromeKeys.keys.join(', ')}',
+        ));
+    // A key without text goes down raw: its editing action (Backspace
+    // deleting) runs then, as Puppeteer does.
+    var down = info.text == null ? 'rawKeyDown' : 'keyDown';
+    for (var type in [down, 'keyUp']) {
+      await _session.send('Input.dispatchKeyEvent', {
+        'type': type,
+        'key': key,
+        'code': key,
+        'windowsVirtualKeyCode': info.keyCode,
+        'nativeVirtualKeyCode': info.keyCode,
+        if (type == 'keyDown') 'text': info.text,
+      });
+    }
+  }
+
   /// Opens [url] in the page.
   Future<void> navigate(Uri url) async {
     await _session.send('Page.navigate', {'url': url.toString()});
@@ -400,3 +487,66 @@ class AgentChromeConnection implements AgentAppConnection {
     }
   }
 }
+
+/// The keys of [AgentChromeConnection.pressKey]: their key code and the
+/// text a key down types.
+const agentChromeKeys = <String, ({int keyCode, String? text})>{
+  'Enter': (keyCode: 13, text: '\r'),
+  'Tab': (keyCode: 9, text: null),
+  'Escape': (keyCode: 27, text: null),
+  'Backspace': (keyCode: 8, text: null),
+  'Delete': (keyCode: 46, text: null),
+};
+
+/// A script finding the focused text field of the page (`field`: an `input`
+/// or a `textarea`, in a shadow root too), running [action] on it, then
+/// returning `{password, length, value}` (no value for a password field);
+/// null when none.
+String _focusedFieldScript(String action) =>
+    '''
+(() => {
+  let field = document.activeElement;
+  while (field && field.shadowRoot && field.shadowRoot.activeElement) {
+    field = field.shadowRoot.activeElement;
+  }
+  if (!(field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement)) {
+    return null;
+  }
+  $action;
+  const password = field instanceof HTMLInputElement &&
+      field.type === 'password';
+  return {
+    password: password,
+    length: field.value.length,
+    value: password ? null : field.value,
+  };
+})()''';
+
+/// A script checking the focus is in the element of the semantics [id]:
+/// `in` when it is, else its input (the element itself or an `input` or a
+/// `textarea` in it) focused: `focused`; `no-input` for an element without
+/// one, `none` when the element is not there.
+String _focusInputScript(String id) =>
+    '''
+(() => {
+  const element = document.querySelector(
+      ${jsonEncode('[flt-semantics-identifier=${jsonEncode(id)}]')});
+  if (!element) {
+    return 'none';
+  }
+  let active = document.activeElement;
+  while (active && active.shadowRoot && active.shadowRoot.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  if (active && (active === element || element.contains(active))) {
+    return 'in';
+  }
+  const input = element.matches('input, textarea')
+      ? element : element.querySelector('input, textarea');
+  if (!input) {
+    return 'no-input';
+  }
+  input.focus();
+  return 'focused';
+})()''';

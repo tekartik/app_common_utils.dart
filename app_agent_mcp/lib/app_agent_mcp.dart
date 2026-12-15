@@ -16,7 +16,11 @@ library;
 export 'src/agent_app_connection.dart'
     show AgentAppConnection, AgentLocalConnection;
 export 'src/agent_chrome_connection.dart'
-    show AgentChromeConnection, agentChromeExecutable, agentChromePages;
+    show
+        AgentChromeConnection,
+        agentChromeExecutable,
+        agentChromeKeys,
+        agentChromePages;
 export 'src/agent_mcp_server.dart' show AgentMcpServer;
 export 'src/agent_vm_connection.dart'
     show AgentVmConnection, agentVmServiceWsUri;

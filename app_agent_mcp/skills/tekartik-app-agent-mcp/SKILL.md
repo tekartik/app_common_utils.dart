@@ -8,7 +8,7 @@ description: >-
   with a VM service uri or a web url with ?agent, the app commands as
   tools), AgentVmConnection (VM service extensions of a debug run),
   AgentChromeConnection (js bridge over the Chrome DevTools protocol,
-  semantics ids, screenshot).
+  semantics ids, typing in a text field, screenshot).
 ---
 
 # MCP bridge to a running app (tekartik_app_agent_mcp)
@@ -39,6 +39,16 @@ description: >-
   project opened brings its commands a moment after the command that opened
   it; wait for the tool (`app_commands` lists them now). A `readOnly`
   command is a tool with `readOnlyHint: true`.
+* Text fields (web page): `app_type` (`AgentChromeConnection.type`)
+  taps the field of the semantics `id`, waits until the focus is in it (a
+  Flutter field focuses its input after the tap; a previous field may stay
+  focused meanwhile: the input of the element is focused then), types
+  `text` with Chrome `Input.insertText` (the input events of real typing),
+  `clear` selects the text first (an empty text deletes it), `submit`
+  presses Enter (`pressKey`: `agentChromeKeys`). It answers the focused
+  field: `value` and `length`, no value for a password field. Give the
+  field an `AgentId` (tekartik_app_agent_flutter): without an id, only the
+  focused field is typed in.
 * Errors come back as tool errors with the message only: the
   `AgentCommandException` message of the app, `not connected to an app:
   app_connect first`, `a web page only (...)`, a timeout saying what to

@@ -18,8 +18,8 @@ const _instructions =
     'as tools of their own name (and run with app_run); they change with '
     'the screens of the app (opening a record or a project adds some): the '
     'tools follow after each command, app_commands lists them again. In a '
-    'web page, app_ids, app_tap and app_screenshot show and drive the '
-    'screen by its semantics ids.';
+    'web page, app_ids, app_tap, app_type and app_screenshot show and drive '
+    'the screen by its semantics ids (app_type types in a text field).';
 
 /// The names of the tools of the server, never an app command.
 const _ownTools = {
@@ -29,6 +29,7 @@ const _ownTools = {
   'app_run',
   'app_ids',
   'app_tap',
+  'app_type',
   'app_screenshot',
 };
 
@@ -50,7 +51,8 @@ CallToolResult _commandResult(AgentCommandResult result) => result.ok
 /// commands of a running app ([AgentAppConnection]: [AgentVmConnection],
 /// [AgentChromeConnection]): `app_connect`, `app_disconnect`,
 /// `app_commands`, `app_run`, the web page tools (`app_ids`, `app_tap`,
-/// `app_screenshot`), and each command of the app as a tool of its name,
+/// `app_type`, `app_screenshot`), and each command of the app as a tool of
+/// its name,
 /// kept in sync with the app (tool list changes notified).
 base class AgentMcpServer extends MCPServer with ToolsSupport {
   AgentAppConnection? _connection;
@@ -88,7 +90,7 @@ base class AgentMcpServer extends MCPServer with ToolsSupport {
   }) : super.fromStreamChannel(
          implementation:
              implementation ??
-             Implementation(name: 'tekartik_app_agent_mcp', version: '0.3.0'),
+             Implementation(name: 'tekartik_app_agent_mcp', version: '0.4.0'),
          instructions: instructions ?? _instructions,
        ) {
     if (connectTools) {
@@ -216,6 +218,41 @@ base class AgentMcpServer extends MCPServer with ToolsSupport {
         await Future<void>.delayed(const Duration(milliseconds: 500));
         unawaited(_syncTools().then((_) {}, onError: (_) {}));
         return _json(await page.ids());
+      },
+    );
+    _tool(
+      Tool(
+        name: 'app_type',
+        description:
+            'Web page: types [text] in a text field, as typed: the field of '
+            'the semantics [id] when given (tapped first), else the focused '
+            'one; its text replaced when clear is true (empty text: '
+            'cleared); the Enter key after when submit is true. Returns the '
+            'field (value, length; no value for a password field) and the '
+            'ids on screen after.',
+        inputSchema: Schema.object(
+          properties: {
+            'text': Schema.string(description: 'The text to type'),
+            'id': Schema.string(description: 'The semantics id of the field'),
+            'clear': Schema.bool(description: 'Replace the text of the field'),
+            'submit': Schema.bool(description: 'Press Enter after'),
+          },
+          required: ['text'],
+        ),
+      ),
+      (request) async {
+        var args = request.arguments!;
+        var chrome = _chrome();
+        var id = args['id'];
+        var field = await chrome.type(
+          args['text'] as String,
+          id: id is String && id.isNotEmpty ? id : null,
+          clear: args['clear'] == true,
+          submit: args['submit'] == true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        unawaited(_syncTools().then((_) {}, onError: (_) {}));
+        return _json({'field': field, 'ids': await chrome.page.ids()});
       },
     );
     _tool(
